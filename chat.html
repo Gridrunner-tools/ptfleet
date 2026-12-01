@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fo voice link</title>
+<style>
+:root{--bg:#0f1420;--panel:#161d2e;--line:#232c42;--fo:#3b82f6;--me:#e11d48;--txt:#e7ecf6;--dim:#8ea0bf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--panel)}
+.dot{width:9px;height:9px;border-radius:50%;background:#6b7280;flex:none}
+.dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e88}
+h1{font-size:16px;font-weight:600}
+#settings-btn{margin-left:auto;background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:6px 10px;font-size:13px}
+#settings{display:none;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--dim)}
+#settings.open{display:block}
+#settings label{display:block;margin:6px 0 2px}
+#settings select,#settings input[type=range]{width:100%}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.msg{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.35;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.msg.fo{align-self:flex-start;background:var(--fo);color:#fff;border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:5px}
+.msg .who{font-size:11px;opacity:.75;margin-bottom:2px}
+.speaking{outline:2px solid #fbbf24}
+#composer{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+#input{flex:1;background:#0c111c;border:1px solid var(--line);color:var(--txt);border-radius:22px;padding:11px 16px;font-size:16px;outline:none}
+#send,#mic{border:none;border-radius:50%;width:44px;height:44px;font-size:18px;flex:none;cursor:pointer}
+#send{background:var(--fo);color:#fff}
+#mic{background:#1f2a3f;color:#9fd0ff;border:1px solid var(--line)}
+#mic.rec{background:#fbbf24;color:#111;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="live-dot"></span>
+  <h1>Fo</h1>
+  <button id="settings-btn">Voice</button>
+</header>
+<div id="settings">
+  <label>Read my messages out loud</label>
+  <select id="speak-mode"><option value="on">On (auto)</option><option value="off">Off</option></select>
+  <label>Voice</label>
+  <select id="voice-pick"></select>
+  <label>Speed: <span id="rate-val">1.0</span></label>
+  <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1">
+</div>
+<div id="chat"></div>
+<div id="composer">
+  <button id="mic" title="Talk">🎤</button>
+  <input id="input" placeholder="Type or tap the mic" autocomplete="off">
+  <button id="send" title="Send">➤</button>
+</div>
+<script>
+const TOPIC='pt-fo-voice-7hq2mk';
+const SUBMIT_URL='https://api.staticforms.dev/submit';
+const ACCESS_KEY='__ACCESS_KEY__';
+const chat=document.getElementById('chat'),input=document.getElementById('input'),send=document.getElementById('send'),mic=document.getElementById('mic'),dot=document.getElementById('live-dot');
+const speakMode=document.getElementById('speak-mode'),voicePick=document.getElementById('voice-pick'),rateEl=document.getElementById('rate'),rateVal=document.getElementById('rate-val');
+document.getElementById('settings-btn').onclick=()=>document.getElementById('settings').classList.toggle('open');
+rateEl.oninput=()=>{rateVal.textContent=rateEl.value;speechSynthesis&&(window._rate=parseFloat(rateEl.value))};
+
+/* ---------- voices ---------- */
+let voices=[],voice=null;
+function loadVoices(){
+  voices=speechSynthesis.getVoices();if(!voices.length)return;
+  voicePick.innerHTML='';
+  const prefer=['Samantha','Aria','Jenny','Karen','Moira','Susan','Tessa','Zira','Google US English','female'];
+  let pick=null,pi=99;
+  voices.forEach(v=>{
+    const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';voicePick.appendChild(o);
+    let idx=prefer.findIndex(p=>v.name.toLowerCase().includes(p.toLowerCase()));
+    if(idx>=0&&idx<pi&&v.lang.startsWith('en')){pi=idx;pick=v}
+  });
+  if(!pick)pick=voices.find(v=>v.lang.startsWith('en'))||voices[0];
+  if(pick){voice=pick;voicePick.value=pick.name}
+}
+voicePick.onchange=()=>{voice=voices.find(v=>v.name===voicePick.value)||voice};
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+function unlockAudio(){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);document.removeEventListener('touchstart',unlockAudio);document.removeEventListener('click',unlockAudio)}
+document.addEventListener('touchstart',unlockAudio);document.addEventListener('click',unlockAudio);
+function speak(text,el){
+  if(speakMode.value!=='on'||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'link'));
+  if(voice)u.voice=voice;u.rate=window._rate||1;u.pitch=1.05;
+  if(el){u.onstart=()=>el.classList.add('speaking');u.onend=()=>el.classList.remove('speaking')}
+  speechSynthesis.speak(u);
+}
+
+/* ---------- messages ---------- */
+function addMsg(text,who,ts){
+  const d=document.createElement('div');d.className='msg '+who;
+  const w=document.createElement('div');w.className='who';w.textContent=who==='fo'?'Fo':'You';
+  const t=document.createElement('div');t.textContent=text;
+  d.appendChild(w);d.appendChild(t);
+  d.onclick=()=>{if(who==='fo')speak(text,d)};
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+  if(who==='fo')speak(text,d);
+  if(who==='me'){const h=JSON.parse(localStorage.getItem('chat_history')||'[]');h.push({text,ts});localStorage.setItem('chat_history',JSON.stringify(h.slice(-200)))}
+  return d;
+}
+JSON.parse(localStorage.getItem('chat_history')||'[]').forEach(m=>{const d=document.createElement('div');d.className='msg me';const w=document.createElement('div');w.className='who';w.textContent='You';const t=document.createElement('div');t.textContent=m.text;d.appendChild(w);d.appendChild(t);chat.appendChild(d)});
+
+/* ---------- live feed (Fo's replies) ---------- */
+function handleEvent(ev){
+  if(ev.event!=='message')return;
+  try{const p=JSON.parse(ev.message);
+    if(p.kind==='fo')addMsg(p.text,'fo',ev.time);
+  }catch(e){}
+}
+async function history(){
+  try{
+    const r=await fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since=12h');
+    const lines=(await r.text()).split('\n').filter(Boolean);
+    lines.forEach(l=>{try{handleEvent(JSON.parse(l))}catch(e){}});
+  }catch(e){}
+}
+function live(){
+  try{
+    const ws=new WebSocket('wss://ntfy.sh/'+TOPIC+'/ws');
+    ws.onopen=()=>dot.classList.add('on');
+    ws.onmessage=e=>{try{handleEvent(JSON.parse(e.data))}catch(x){}};
+    ws.onclose=ws.onerror=()=>{dot.classList.remove('on');setTimeout(live,4000)};
+  }catch(e){setTimeout(live,4000)}
+}
+history().then(live);
+
+/* ---------- send (typed + voice) ---------- */
+async function sendText(text){
+  text=text.trim();if(!text)return;
+  addMsg(text,'me',Date.now());input.value='';
+  try{
+    const r=await fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:TOPIC,title:'FROM BOB',message:text,tags:['speech_balloon']})});
+    if(!r.ok)throw 0;
+  }catch(e){addMsg("didn't go through - try again, and if it keeps failing text me the old way",'fo')}
+}
+send.onclick=()=>sendText(input.value);
+input.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(input.value)});
+
+/* ---------- mic ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+if(SR){
+  mic.onclick=()=>{
+    if(rec){rec.stop();return}
+    rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=1;
+    let final='';
+    mic.classList.add('rec');
+    rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}input.value=(final+' '+interim).trim()};
+    rec.onend=()=>{mic.classList.remove('rec');rec=null;if(input.value.trim())sendText(input.value)};
+    rec.onerror=()=>{mic.classList.remove('rec');rec=null};
+    try{rec.start()}catch(e){mic.classList.remove('rec')}
+  };
+}else{mic.style.display='none'}
+</script>
+</body>
+</html>
