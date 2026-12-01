@@ -78,10 +78,12 @@ function loadVoices(){
 }
 voicePick.onchange=()=>{voice=voices.find(v=>v.name===voicePick.value)||voice};
 speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
-function unlockAudio(){speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0.01;speechSynthesis.speak(u);setTimeout(()=>speechSynthesis.cancel(),150);document.removeEventListener('touchstart',unlockAudio);document.removeEventListener('click',unlockAudio)}
+const hint=document.createElement('div');hint.textContent='tap anywhere and Jarvis will talk';hint.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2563eb;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;display:none;z-index:9';document.body.appendChild(hint);
+function unlockAudio(){window.__unlocked=true;hint.style.display='none';speechSynthesis.resume();const u=new SpeechSynthesisUtterance(' ');u.volume=0.01;speechSynthesis.speak(u);setTimeout(()=>speechSynthesis.cancel(),150);document.removeEventListener('touchstart',unlockAudio);document.removeEventListener('click',unlockAudio)}
 document.addEventListener('touchstart',unlockAudio);document.addEventListener('click',unlockAudio);
 function speak(text,el){
   if(speakMode.value!=='on'||!window.speechSynthesis)return;
+  if(!window.__unlocked)hint.style.display='block';
   speechSynthesis.resume();
   const fire=()=>{speechSynthesis.resume();const u=new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'link'));if(voice)u.voice=voice;u.rate=window._rate||1;u.pitch=1.05;if(el){u.onstart=()=>el.classList.add('speaking');u.onend=()=>el.classList.remove('speaking');u.onerror=()=>el.classList.remove('speaking')}speechSynthesis.speak(u)};
   if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(fire,120)}else fire();
