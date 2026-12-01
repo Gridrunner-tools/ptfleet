@@ -51,17 +51,21 @@ function put(m){
     const p=pins[k];p.lat=m.lat;p.lng=m.lng;p.ts=m.ts||Date.now();
   }
 }
-let lastSince='30s';
+let lastSince='all';
 async function poll(){
   try{
     const r=await fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since='+encodeURIComponent(lastSince));
-    const d=await r.json();
-    if(d.events&&d.events.length){
-      lastSince=d.events[d.events.length-1].id;
-      for(const ev of d.events){
+    const txt=await r.text();
+    if(r.ok&&txt.trim()){
+      let last=null;
+      for(const line of txt.split('\n')){
+        if(!line.trim())continue;
+        let ev;try{ev=JSON.parse(line);}catch(e){continue;}
         if(ev.event!=='message')continue;
         try{const m=JSON.parse(ev.message);if(m.lat&&m.lng)put(m);}catch(e){}
+        last=ev;
       }
+      if(last&&last.id)lastSince=last.id;
     }
     draw();
     document.getElementById('upd').textContent='updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
