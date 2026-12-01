@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PT Fleet Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;font-family:-apple-system,system-ui,sans-serif}
+  #map{position:absolute;top:0;left:0;right:0;bottom:52px}
+  #rank{position:absolute;left:0;right:0;bottom:0;height:52px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.5;padding:6px 12px;overflow:auto}
+  #rank b{color:#4ade80}
+  .techpin{font-weight:700;background:#2563eb;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .stale{background:#64748b}
+  #upd{position:absolute;top:8px;right:8px;z-index:1000;background:rgba(15,23,42,.85);color:#e2e8f0;font-size:12px;padding:4px 10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="upd">loading...</div>
+<div id="rank">waiting for first fix...</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const TOPIC='pt-fleet-7Hd3nKp9Ws2Vq6Lm';
+const SHOP={lat:43.2902,lng:-71.1260,name:'Pine Tree shop (New Durham)'};
+const map=L.map('map').setView([SHOP.lat,SHOP.lng],9);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+L.marker([SHOP.lat,SHOP.lng]).addTo(map).bindPopup(SHOP.name).openPopup();
+const pins={};
+const STALE=15*60*1000;
+function dist(a,b){const R=6371,t=Math.PI/180,dLa=(b.lat-a.lat)*t,dLo=(b.lng-a.lng)*t,x=Math.sin(dLa/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))*0.621371;}
+function draw(){
+  const now=Date.now();let order=[];
+  for(const k in pins){
+    const p=pins[k],age=now-p.ts,stale=age>STALE;
+    p.el.setLatLng([p.lat,p.lng]);
+    p.el.setIcon(L.divIcon({className:'techpin'+(stale?' stale':''),html:k.toUpperCase(),iconSize:[30,20],iconAnchor:[15,10]}));
+    p.el.setTooltipContent((stale?'LAST SEEN ':'')+k.toUpperCase()+' · '+new Date(p.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+    order.push([k,age]);
+  }
+  order.sort((a,b)=>a[1]-b[1]);
+  let s='closest to shop: '+(order.length?order.map(o=>'<b>'+o[0]+'</b>'+(o[1]>STALE?' (stale '+Math.round(o[1]/60000)+'m)':' ('+Math.round(o[1]/60000)+'m ago)')).join(' · ')):'no fixes yet';
+  document.getElementById('rank').innerHTML=s;
+}
+function put(m){
+  const k=(m.tech||'tech').toLowerCase();
+  if(!pins[k]){
+    const el=L.marker([m.lat,m.lng]).addTo(map);
+    el.bindTooltip(k.toUpperCase(),{permanent:true,direction:'right'});
+    pins[k]={el:el,lat:m.lat,lng:m.lng,ts:m.ts||Date.now()};
+  }else{
+    const p=pins[k];p.lat=m.lat;p.lng=m.lng;p.ts=m.ts||Date.now();
+  }
+}
+let lastSince='30s';
+async function poll(){
+  try{
+    const r=await fetch('https://ntfy.sh/'+TOPIC+'/json?poll=1&since='+encodeURIComponent(lastSince));
+    const d=await r.json();
+    if(d.events&&d.events.length){
+      lastSince=d.events[d.events.length-1].id;
+      for(const ev of d.events){
+        if(ev.event!=='message')continue;
+        try{const m=JSON.parse(ev.message);if(m.lat&&m.lng)put(m);}catch(e){}
+      }
+    }
+    draw();
+    document.getElementById('upd').textContent='updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }catch(e){document.getElementById('upd').textContent='poll failed, retrying';}
+}
+poll();setInterval(poll,5000);
+draw();
+</script>
+</body>
+
+</html>
