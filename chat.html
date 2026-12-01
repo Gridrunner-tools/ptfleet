@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fo voice link</title>
+<title>Jarvis</title>
 <style>
 :root{--bg:#0f1420;--panel:#161d2e;--line:#232c42;--fo:#3b82f6;--me:#e11d48;--txt:#e7ecf6;--dim:#8ea0bf}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -35,7 +35,7 @@ h1{font-size:16px;font-weight:600}
 <body>
 <header>
   <span class="dot" id="live-dot"></span>
-  <h1>Fo</h1>
+  <h1>Jarvis</h1>
   <button id="settings-btn">Voice</button>
 </header>
 <div id="settings">
@@ -66,14 +66,14 @@ let voices=[],voice=null;
 function loadVoices(){
   voices=speechSynthesis.getVoices();if(!voices.length)return;
   voicePick.innerHTML='';
-  const prefer=['Samantha','Aria','Jenny','Karen','Moira','Susan','Tessa','Zira','Google US English','female'];
+  const prefer=['Daniel','Arthur','Google UK English Male','Samantha'];
   let pick=null,pi=99;
   voices.forEach(v=>{
     const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';voicePick.appendChild(o);
     let idx=prefer.findIndex(p=>v.name.toLowerCase().includes(p.toLowerCase()));
     if(idx>=0&&idx<pi&&v.lang.startsWith('en')){pi=idx;pick=v}
   });
-  if(!pick)pick=voices.find(v=>v.lang.startsWith('en'))||voices[0];
+  if(!pick)pick=voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'))||voices[0];
   if(pick){voice=pick;voicePick.value=pick.name}
 }
 voicePick.onchange=()=>{voice=voices.find(v=>v.name===voicePick.value)||voice};
@@ -92,7 +92,7 @@ function speak(text,el){
 /* ---------- messages ---------- */
 function addMsg(text,who,ts){
   const d=document.createElement('div');d.className='msg '+who;
-  const w=document.createElement('div');w.className='who';w.textContent=who==='fo'?'Fo':'You';
+  const w=document.createElement('div');w.className='who';w.textContent=who==='fo'?'Jarvis':'You';
   const t=document.createElement('div');t.textContent=text;
   d.appendChild(w);d.appendChild(t);
   d.onclick=()=>{if(who==='fo')speak(text,d)};
