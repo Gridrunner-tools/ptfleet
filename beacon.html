@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PT Fleet Tracker</title>
+<style>
+  body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:24px;background:#0f172a;color:#e2e8f0;text-align:center}
+  h1{font-size:22px;margin:0 0 4px}
+  .who{font-size:28px;font-weight:700;color:#4ade80;text-transform:capitalize;margin:8px 0 16px}
+  button{font-size:18px;padding:14px 28px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:600}
+  button.stop{background:#dc2626}
+  #status{margin-top:20px;font-size:15px;line-height:1.6;min-height:120px}
+  .on{color:#4ade80}.off{color:#f87171}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+</style>
+</head>
+<body>
+<h1>Pine Tree Fleet Tracker</h1>
+<div class="who" id="who">tech</div>
+<button id="btn">Start sharing location</button>
+<div id="status">Location sharing is off.<br>Tap start, then allow location access.</div>
+<script>
+const TOPIC='pt-fleet-7Hd3nKp9Ws2Vq6Lm';
+const TECH=(new URLSearchParams(location.search).get('t')||'tech').toLowerCase();
+document.getElementById('who').textContent=TECH;
+const btn=document.getElementById('btn'),st=document.getElementById('status');
+let wid=null,lastSend=0,sends=0;
+function fmt(d){return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+async function send(p){
+  const now=Date.now();
+  if(now-lastSend<20000) return;
+  lastSend=now;sends++;
+  try{
+    await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify({tech:TECH,lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy||0),spd:p.coords.speed!=null?Math.round(p.coords.speed*2.237):null,ts:now})});
+    st.innerHTML='<span class="dot on"></span><b class="on">Sharing live</b><br>last fix '+fmt(new Date(p.timestamp))+'<br>accuracy '+Math.round(p.coords.accuracy||0)+' m<br>sends: '+sends;
+  }catch(e){
+    st.innerHTML='<span class="dot off"></span><b class="off">Send failed, retrying...</b>';
+  }
+}
+function start(){
+  if(wid!==null) return;
+  if(!navigator.geolocation){st.innerHTML='<span class="dot off"></span><b class="off">This browser has no location.</b>';return;}
+  wid=navigator.geolocation.watchPosition(p=>{
+    send(p);
+    if(!btn.classList.contains('stop')){btn.textContent='Stop sharing';btn.classList.add('stop');}
+  },err=>{
+    st.innerHTML='<span class="dot off"></span><b class="off">'+(err.code===1?'Location permission denied. Allow it in Settings for this site and tap start again.':'Waiting for a GPS fix...')+'</b>';
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:25000});
+  st.innerHTML='<span class="dot on"></span><b class="on">Looking for GPS...</b>';
+  if('wakeLock' in navigator){navigator.wakeLock.request('screen').catch(()=>{});}
+}
+btn.addEventListener('click',()=>{
+  if(wid===null){start();}
+  else{navigator.geolocation.clearWatch(wid);wid=null;btn.textContent='Start sharing location';btn.classList.remove('stop');st.innerHTML='<span class="dot off"></span><b class="off">Sharing stopped.</b><br>sends this session: '+sends;}
+});
+</script>
+</body>
+  
+</html>
