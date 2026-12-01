@@ -51,9 +51,11 @@ h1{font-size:16px;font-weight:600}
   <button id="mic" title="Talk">🎤</button>
   <input id="input" placeholder="Type or tap the mic" autocomplete="off">
   <button id="send" title="Send">➤</button>
+  <button id="fastlane" title="Send as a text to Fo - instant pickup" style="border:none;border-radius:22px;padding:0 14px;font-size:12px;background:#2b3b5e;color:#9fd0ff;cursor:pointer;flex:none">TEXT</button>
 </div>
 <script>
 const TOPIC='pt-fo-voice-7hq2mk';
+const FO_SMS='+14152254127';
 const SUBMIT_URL='https://api.staticforms.dev/submit';
 const ACCESS_KEY='__ACCESS_KEY__';
 const chat=document.getElementById('chat'),input=document.getElementById('input'),send=document.getElementById('send'),mic=document.getElementById('mic'),dot=document.getElementById('live-dot');
@@ -142,6 +144,8 @@ async function sendText(text){
 }
 send.onclick=()=>sendText(input.value);
 input.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(input.value)});
+const fastlane=document.getElementById('fastlane');
+fastlane.onclick=()=>{const t=input.value.trim();if(!t)return;window.location.href='sms:'+FO_SMS+'?&body='+encodeURIComponent(t);};
 
 /* ---------- mic ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
