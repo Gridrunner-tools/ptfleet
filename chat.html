@@ -52,12 +52,13 @@ h1{font-size:16px;font-weight:600}
   <input id="input" placeholder="Type or tap the mic" autocomplete="off">
   <button id="send" title="Send">➤</button>
   <button id="fastlane" title="Send as a text to Fo - instant pickup" style="border:none;border-radius:22px;padding:0 14px;font-size:12px;background:#2b3b5e;color:#9fd0ff;cursor:pointer;flex:none">TEXT</button>
+  <button id="callbtn" title="Call Fo and talk live" style="border:none;border-radius:22px;padding:0 14px;font-size:12px;background:#1f5e3b;color:#b8f0cf;cursor:pointer;flex:none">CALL</button>
 </div>
 <script>
 const TOPIC='pt-fo-voice-7hq2mk';
 const FO_SMS='+14152254127';
 const SUBMIT_URL='https://api.staticforms.dev/submit';
-const ACCESS_KEY='__ACCESS_KEY__';
+const ACCESS_KEY='sf_71f6150283a585b32de902f6';
 const chat=document.getElementById('chat'),input=document.getElementById('input'),send=document.getElementById('send'),mic=document.getElementById('mic'),dot=document.getElementById('live-dot');
 const speakMode=document.getElementById('speak-mode'),voicePick=document.getElementById('voice-pick'),rateEl=document.getElementById('rate'),rateVal=document.getElementById('rate-val');
 document.getElementById('settings-btn').onclick=()=>document.getElementById('settings').classList.toggle('open');
@@ -137,7 +138,7 @@ async function sendText(text){
   addMsg(text,'me',Date.now());input.value='';
   try{
     const r1=fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:TOPIC,title:'FROM BOB',message:text,tags:['speech_balloon']})});
-    const r2=fetch('https://formsubmit.co/ajax/mobsterblox@fo.wajo.ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Bob (voice app)',_subject:'[voice-app] '+text.slice(0,80),message:text})});
+    const r2=fetch(SUBMIT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessKey:ACCESS_KEY,name:'Bob (voice app)',subject:'[voice-app] '+text.slice(0,80),message:text})});
     const rs=await Promise.all([r1,r2]);
     if(!rs.some(r=>r.ok))throw 0;
   }catch(e){addMsg("didn't go through - try again, and if it keeps failing text me the old way",'fo')}
@@ -146,6 +147,8 @@ let tipShown=false;
 send.onclick=()=>{sendText(input.value); if(!tipShown){tipShown=true; setTimeout(()=>addMsg("tip: the send arrow only wakes me up when i'm already working on something - tap TEXT for an instant answer",'fo'), 1200);}};
 input.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(input.value)});
 const fastlane=document.getElementById('fastlane');
+const callbtn=document.getElementById('callbtn');
+callbtn.onclick=()=>{window.location.href='tel:'+FO_SMS;};
 fastlane.onclick=()=>{const t=input.value.trim();if(!t)return;window.location.href='sms:'+FO_SMS+'?&body='+encodeURIComponent(t);};
 
 /* ---------- mic ---------- */
