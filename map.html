@@ -28,7 +28,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).a
 L.marker([SHOP.lat,SHOP.lng]).addTo(map).bindPopup(SHOP.name).openPopup();
 const pins={};
 const STALE=15*60*1000;
-function dist(a,b){const R=6371,t=Math.PI/180,dLa=(b.lat-a.lat)*t,dLo=(b.lng-a.lng)*t,x=Math.sin(dLa/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))*0.621371;}
 function draw(){
   const now=Date.now();let order=[];
   for(const k in pins){
@@ -39,7 +38,7 @@ function draw(){
     order.push([k,age]);
   }
   order.sort((a,b)=>a[1]-b[1]);
-  let s='closest to shop: '+(order.length?order.map(o=>'<b>'+o[0]+'</b>'+(o[1]>STALE?' (stale '+Math.round(o[1]/60000)+'m)':' ('+Math.round(o[1]/60000)+'m ago)')).join(' · ')):'no fixes yet';
+  let s='closest to shop: '+(order.length?order.map(o=>'<b>'+o[0]+'</b>'+(o[1]>STALE?' (stale '+Math.round(o[1]/60000)+'m)':' ('+Math.round(o[1]/60000)+'m ago)')).join(' · '):'no fixes yet');
   document.getElementById('rank').innerHTML=s;
 }
 function put(m){
