@@ -142,7 +142,8 @@ async function sendText(text){
     if(!rs.some(r=>r.ok))throw 0;
   }catch(e){addMsg("didn't go through - try again, and if it keeps failing text me the old way",'fo')}
 }
-send.onclick=()=>sendText(input.value);
+let tipShown=false;
+send.onclick=()=>{sendText(input.value); if(!tipShown){tipShown=true; setTimeout(()=>addMsg("tip: the send arrow only wakes me up when i'm already working on something - tap TEXT for an instant answer",'fo'), 1200);}};
 input.addEventListener('keydown',e=>{if(e.key==='Enter')sendText(input.value)});
 const fastlane=document.getElementById('fastlane');
 fastlane.onclick=()=>{const t=input.value.trim();if(!t)return;window.location.href='sms:'+FO_SMS+'?&body='+encodeURIComponent(t);};
